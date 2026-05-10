@@ -1,17 +1,17 @@
 package com.Cuz.controller;
 
+import ch.qos.logback.core.util.StringUtil;
 import com.Cuz.pojo.Result;
 import com.Cuz.pojo.User;
 import com.Cuz.service.UserService;
 import com.Cuz.utils.JwtUtil;
 import com.Cuz.utils.Md5Util;
+import com.Cuz.utils.ThreadLocalUtil;
 import jakarta.validation.constraints.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
+import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -55,5 +55,54 @@ public class UserController {
         return Result.error("密码错误");
 
     }
+    // 获取用户信息接口
+    @GetMapping("/userInfo")
+    public Result<User> userinfo(@RequestHeader(name = "Authorization") String token){
+//        Map<String, Object> map = JwtUtil.parseToken(token);
+//        String username = (String) map.get("username");
+        Map<String, Object> map = ThreadLocalUtil.get();
+        User user = userService.findByUserName((String) map.get("username") );
+        return Result.success(user);
+    }
+
+    // 更新用户信息
+    @PutMapping("/update")
+    public Result update(@RequestBody @Validated User user) {
+        userService.update(user);
+        return Result.success();
+    }
+    // 更新用户头像
+    @PatchMapping("/updateAvatar")
+    public Result updateAvatar(@RequestParam String avatar) {
+        userService.updateAvatar(avatar);
+        return Result.success();
+    }
+    // 修改用户密码
+    @PatchMapping("/updatePwd")
+    public Result updatePwd(@RequestBody Map<String, String> params) {
+        // 校验参数
+        String oldPwd = params.get("old_pwd");
+        String newPwd = params.get("new_pwd");
+        String rePwd = params.get("re_pwd");
+        if (!StringUtils.hasLength(oldPwd) || !StringUtils.hasLength(newPwd) || !StringUtils.hasLength(rePwd)) {
+            // 如果这三个参数都没有填写就提示用户错误
+            return Result.error("未填写必要参数!");
+        }
+        // 原密码是否正确
+        Map<String, Object> map = ThreadLocalUtil.get();
+        String userName = (String) map.get("username");
+        User loginedUser = userService.findByUserName(userName);// 获取用户
+        // 密码比对
+        if (!loginedUser.getPassword().equals(Md5Util.getMD5String(oldPwd))) {
+            return Result.error("原密码错误!");
+        }
+        if (!newPwd.equals(rePwd)) {
+            return Result.error("两次输入的密码不一致!");
+        }
+        userService.updatePwd(newPwd);
+        return Result.success();
+    }
+
+
 
 }

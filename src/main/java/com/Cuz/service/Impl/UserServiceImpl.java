@@ -4,8 +4,12 @@ import com.Cuz.mapper.UserMapper;
 import com.Cuz.pojo.User;
 import com.Cuz.service.UserService;
 import com.Cuz.utils.Md5Util;
+import com.Cuz.utils.ThreadLocalUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.Map;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -25,5 +29,26 @@ public class UserServiceImpl implements UserService {
         // 添加
         userMapper.add(username, md5String);
 
+    }
+
+    @Override
+    public void update(User user) {
+        user.setUpdateTime(LocalDateTime.now());
+        userMapper.update(user);
+    }
+
+    @Override
+    public void updateAvatar(String avatar) {
+        Map<String, Object> map = ThreadLocalUtil.get();
+         Integer id = (Integer) map.get("id");
+        userMapper.updateAvatar(avatar, id);
+    }
+
+    @Override
+    public void updatePwd(String newPwd) {
+        Map<String, Object> map = ThreadLocalUtil.get();
+        Integer id = (Integer) map.get("id");
+        String md5String = Md5Util.getMD5String(newPwd);
+        userMapper.updatePwd(md5String, id);
     }
 }

@@ -4,3 +4,19 @@ spring:
     url: jdbc:mysql://localhost:3306/big_event
     username: root
     password: 123456
+  
+  file-storage:
+    default-platform: aliyun-oss-1
+    aliyun-oss:
+      - platform: aliyun-oss-1
+        enable-storage: true
+        access-key: YOUR_ACCESS_KEY_ID
+        secret-key: YOUR_ACCESS_KEY_SECRET
+        bucket-name: lifelife
+        end-point: oss-cn-beijing.aliyuncs.com
+        domain: https://lifelife.oss-cn-beijing.aliyuncs.com/
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
