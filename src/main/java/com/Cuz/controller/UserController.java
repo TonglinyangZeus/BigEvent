@@ -9,11 +9,14 @@ import com.Cuz.utils.Md5Util;
 import com.Cuz.utils.ThreadLocalUtil;
 import jakarta.validation.constraints.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/user")
@@ -21,6 +24,9 @@ import java.util.Map;
 public class UserController {
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
 
     // 注册用户接口
     @PostMapping("/register")
@@ -50,6 +56,10 @@ public class UserController {
             claims.put("id", user.getId());
             claims.put("username", user.getUsername());
             String token = JwtUtil.genToken(claims);
+            // token存入redis
+            ValueOperations<String, String> ops = redisTemplate.opsForValue();
+            ops.set(token, token, 1, TimeUnit.HOURS);
+
             return Result.success(token);
         }
         return Result.error("密码错误");
@@ -79,7 +89,7 @@ public class UserController {
     }
     // 修改用户密码
     @PatchMapping("/updatePwd")
-    public Result updatePwd(@RequestBody Map<String, String> params) {
+    public Result updatePwd(@RequestBody Map<String, String> params, @RequestHeader("Authorization") String token) {
         // 校验参数
         String oldPwd = params.get("old_pwd");
         String newPwd = params.get("new_pwd");
@@ -100,9 +110,9 @@ public class UserController {
             return Result.error("两次输入的密码不一致!");
         }
         userService.updatePwd(newPwd);
+        //删除对应的redis中存储的token
+        ValueOperations<String, String> ops = redisTemplate.opsForValue();
+        ops.getOperations().delete(token);
         return Result.success();
     }
-
-
-
 }
